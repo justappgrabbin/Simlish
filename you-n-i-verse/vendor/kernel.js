@@ -36,6 +36,8 @@ function ne(name,v,vals){if(Number.isInteger(v)){ri(name,v,1,vals.length);return
 class FullAddress{
  constructor(raw){
   if(!raw||typeof raw!=='object')throw new TypeError('FullAddress requires object');
+  raw={...raw,arc:raw.arc??raw.arcSecond};
+  if(raw.arcSecond!==undefined&&raw.arc!==raw.arcSecond)throw new Error('Conflicting arc-second fields');
   const missing=ADDRESS_FIELDS.filter(k=>raw[k]===undefined||raw[k]===null||raw[k]==='');
   if(missing.length)throw new Error('INCOMPLETE ADDRESS: missing '+missing.join(', '));
   const planetary=ne('planetary',raw.planetary,PLANETARIES),dimension=ne('dimension',raw.dimension,DIMENSIONS),zodiac=ne('zodiac',raw.zodiac,ZODIACS);
@@ -49,7 +51,7 @@ class FullAddress{
   this.behavior=this.line;this.motivation=this.color;this.sense=this.tone;this.environment=this.base;
   Object.freeze(this)
  }
- toObject(){return {planetary:this.planetary,planetaryIndex:this.planetaryIndex,dimension:this.dimension,dimensionIndex:this.dimensionIndex,gate:this.gate,line:this.line,behavior:this.behavior,color:this.color,motivation:this.motivation,tone:this.tone,sense:this.sense,base:this.base,environment:this.environment,degree:this.degree,minute:this.minute,second:this.second,arc:this.arc,zodiac:this.zodiac,zodiacIndex:this.zodiacIndex,house:this.house}}
+ toObject(){return {planetary:this.planetary,planetaryIndex:this.planetaryIndex,dimension:this.dimension,dimensionIndex:this.dimensionIndex,gate:this.gate,line:this.line,behavior:this.behavior,color:this.color,motivation:this.motivation,tone:this.tone,sense:this.sense,base:this.base,environment:this.environment,degree:this.degree,minute:this.minute,second:this.second,arc:this.arc,arcSecond:this.arc,zodiac:this.zodiac,zodiacIndex:this.zodiacIndex,house:this.house}}
  toString(){const s=Number.isInteger(this.second)?String(this.second):this.second.toFixed(3).replace(/0+$/,'').replace(/\.$/,'');return `${this.planetary}>${this.dimension}>G${this.gate}.L${this.line}.C${this.color}.T${this.tone}.B${this.base}>${this.degree}°${this.minute}′${s}″>Arc${this.arc}>${this.zodiac}>H${this.house}`}
 }
 const ANGULAR=Object.freeze({HEXAGRAM_SPAN_SECONDS:20250,LINE_SPAN_SECONDS:3375,COLOR_SPAN_SECONDS:562.5,TONE_SPAN_SECONDS:93.75,BASE_SPAN_SECONDS:18.75});
@@ -179,6 +181,6 @@ class AgentomagotchiField{
  snapshot(){return {version:'0.7.0',seed:this.seed,tick:this.tick,schema:FIELD_SCHEMA,potentialExactAddresses:this.potentialExactAddressesString,addressedPoints:[...this.points.values()].map(p=>p.snapshot()),relations:this.relationSnapshot(),ledger:this.ledger.snapshot()}}
 }
 const AgentomagotchiMesh=AgentomagotchiField;
-function makeFullAddress(o){return new FullAddress(Object.assign({planetary:'Sun',dimension:'Movement',gate:1,line:1,color:1,tone:1,base:1,degree:0,minute:0,second:0,arc:0,zodiac:'Aries',house:1},o||{}))}
+function makeFullAddress(o){if(!o||typeof o!=='object')throw new Error('Explicit complete address required');return new FullAddress(o)}
 global.AgentomagotchiKernel=Object.freeze({VERSION:'0.6.0',PRIMITIVES,DIMENSIONS,PLANETARIES,ZODIACS,LINE_NAMES,COLOR_NAMES,TONE_NAMES,TONE_SENSES,BASE_NAMES,GATE_NAMES,KING_WEN,CHANNELS,ADDRESS_FIELDS,RESOLUTION_LEVELS,ANGULAR,FIELD_SCHEMA,EXACT_ADDRESS_CARDINALITY,FullAddress,AddressedBitState,AgentomagotchiField,AgentomagotchiMesh,EventLedger,makeFullAddress,granularSpecialty,dmsWithinZodiacSeconds,addressKey,projectAddress,XorShift32});
 })(typeof window!=='undefined'?window:globalThis);
