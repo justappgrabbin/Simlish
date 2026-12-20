@@ -47,8 +47,10 @@ test('placement is deterministic per content; different content lands at differe
  const a=await processFile({name:'a.js',bytes:te.encode('one')},{address:full,source:'t',finish:false}),b=await processFile({name:'a.js',bytes:te.encode('one')},{address:full,source:'t',finish:false}),c=await processFile({name:'a.js',bytes:te.encode('two')},{address:full,source:'t',finish:false});
  assert.deepEqual(a.placement.path,b.placement.path);assert.notDeepEqual(a.placement.path.slice(1),c.placement.path.slice(1));assert.deepEqual(a.placement.path[0],c.placement.path[0]);
 });
-test('no address: file is held (nothing guesses a dimension), kept as investigating, still executes, starts at tier 2',async()=>{
- const r=await processFile({name:'tool.py',bytes:SAMPLES['x.py']},{source:'t',finish:false});
+// Dec 20: a file with no typed address now reads its own from its content (content-address.mjs). Held-with-no-address still
+// happens when there is nothing to read; the checks below are the original ones, on that case.
+test('no address and nothing to read: file is held (nothing guesses a dimension), kept as investigating, still executes, starts at tier 2',async()=>{
+ const r=await processFile({name:'tool.dat',bytes:SAMPLES['empty.dat']},{source:'t',finish:false});
  assert.equal(r.status,'investigating');assert.equal(r.placement.status,'held');assert.equal(r.placement.nodeId,null);assert.equal(r.registration.status,'investigating');
  assert.equal(r.execution.startTier,2);assert.match(r.execution.reasons[0],/ambiguity/);assert.ok(r.execution.n_active>5);
  assert.ok(r.reasons.some(x=>/registration investigating/.test(x))&&r.reasons.some(x=>/placement held/.test(x)));

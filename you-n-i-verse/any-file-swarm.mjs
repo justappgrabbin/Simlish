@@ -7,6 +7,7 @@
 // integrated/integrated-swarm.mjs runs the file through Alexis's patches first and passes {executed:true, appCode} here; the bytes are still never modified.
 // INVESTIGATING (not settled by Alexis or the spec; see also state-space.mjs and nsnf-runtime.mjs lists):
 export const INVESTIGATING=Object.freeze([
+ 'when no address is supplied, the file\'s own address is read from its content by the mask math (content-address.mjs, closest understanding); ' +
  'placement below the address: level 1 uses the registered address (gate via King Wen->Fu Xi map, line as the sub-position) when present; levels 2.. use bytes of the file\'s SHA-256. Alexis has not said how a file maps to nested positions.',
  'with no usable gate, level 1 uses a content-hash byte. This is a minimal stand-in, not a rule from the spec.',
  'dimension comes only from the registered address. Without one the file is held (not placed) and still executes through the encoder; nothing guesses a dimension. A Space-led address is held too, because Space is emergent and cannot be written.',
@@ -17,6 +18,7 @@ import {SwarmComponent} from './swarm-component.mjs';
 import {SwarmPair} from './swarm-nsnf.mjs';
 import {sha256} from './sha256.mjs';
 import {registerSimlish} from './synthia-registration.mjs';
+import {contentAddress} from './content-address.mjs';
 import {finishApp} from './app-finisher.mjs';
 import {missingPlaces} from './registration-swarm.mjs';
 import {NsnfRuntime} from './nsnf-runtime.mjs';
@@ -88,7 +90,8 @@ const mem=()=>({d:{},getItem(k){return this.d[k]??null},setItem(k,v){this.d[k]=v
 // input: {name, bytes}. options: personalization, address, source, kernel, storage, runtime, finish, target, env, client, fetchImpl, outbox, persist
 export async function processFile(input,{personalization=null,address=null,source=null,kernel=globalThis.AgentomagotchiKernel,storage=mem(),runtime=new NsnfRuntime(),finish=true,target='reality',env={},client=null,fetchImpl,outbox,persist=true,appCode=null,executed=false}={}){
  const bytes=toBytes(input?.bytes);if(!bytes)throw new TypeError('input.bytes required');
- const name=input.name||'upload',fixed=address??personalization?.address??null,features=fileFeatures(name,bytes);
+ const name=input.name||'upload',given=address??personalization?.address??null,own=given?null:contentAddress(bytes),fixed=given??own?.address??null,features=fileFeatures(name,bytes);
+ // a file with no supplied address is read for its own (content-address.mjs: mask math; supplied addresses always win)
  const uploader=source||(personalization?.name?'uploader:'+personalization.name:'uploaded-file:'+name);
  const pair=filePair(),reasons=[];
  // 1 registration (swarm: PSO checks the full 13-place address; uncertain -> investigating, kept)
@@ -112,7 +115,7 @@ export async function processFile(input,{personalization=null,address=null,sourc
  const ph=pair.phenotype.express(g,{features,placement,execution:execution.executed?execution:null,personalization,executed:executed===true});
  const status=reasons.length?'investigating':'complete';
  if(persist)runtime.checkpoint();
- return {status,reasons,file:{name:features.name,size:features.size,sha256:features.sha256,kind:features.kind,language:features.language,adapter:features.adapter},
+ return {status,reasons,address:{value:fixed,from:given?'supplied':own?'content (mask math)':'none',derivation:own?.derivation??null},file:{name:features.name,size:features.size,sha256:features.sha256,kind:features.kind,language:features.language,adapter:features.adapter},
   registration:{status:registration.status,investigation:registration.investigation},genotype_pso:{packs:g.packs,hexagram_code:g.hexagram_code,status:g.status,failed:g.failed,notes:g.notes},
   placement,execution:execution.executed?{tier:execution.tier,startTier:execution.startTier,n_active:execution.n_active,macs:execution.macs,confidence:execution.confidence,coherence:execution.coherence,
    cache_hit:execution.cache_hit,escalation:execution.escalation,reasons:execution.reasons,space:execution.space,trace:execution.trace,event_id:execution.event_id}:execution,
